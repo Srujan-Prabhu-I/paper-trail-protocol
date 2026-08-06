@@ -1,0 +1,11 @@
+{
+  "name": "Paper-Trail Protocol",
+  "short_name": "Paper-Trail",
+  "description": "Offline-first cryptographic chain-of-custody for exam papers",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "orientation": "portrait",
+  "icons": []
+}

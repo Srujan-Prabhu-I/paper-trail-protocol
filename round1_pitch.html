@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paper-Trail Protocol — Round 1 Pitch</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #0f0f0f;
+    color: #e8e8e8;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .deck { position: relative; width: 100%; height: 100vh; }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    padding: 60px 100px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .slide.active { display: flex; opacity: 1; }
+
+  .counter {
+    position: fixed;
+    bottom: 24px;
+    right: 36px;
+    font-size: 13px;
+    color: #555;
+    font-weight: 500;
+    z-index: 100;
+  }
+
+  .nav-hint {
+    position: fixed;
+    bottom: 24px;
+    left: 36px;
+    font-size: 12px;
+    color: #444;
+    z-index: 100;
+  }
+
+  h1 { font-size: 68px; font-weight: 800; line-height: 1.15; margin-bottom: 16px; }
+  h2 { font-size: 38px; font-weight: 700; line-height: 1.2; margin-bottom: 20px; }
+  h3 { font-size: 22px; font-weight: 600; margin-bottom: 12px; color: #aaa; }
+  p, li { font-size: 20px; line-height: 1.7; color: #ccc; }
+  ul { list-style: none; padding-left: 0; }
+  ul li { padding: 6px 0; padding-left: 28px; position: relative; }
+  ul li::before { content: "\2192"; position: absolute; left: 0; color: #666; }
+
+  .subtitle { font-size: 20px; color: #888; font-weight: 400; margin-bottom: 40px; }
+  .tag {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 5px 14px;
+    border-radius: 6px;
+    margin-right: 8px;
+    margin-bottom: 8px;
+  }
+  .tag-red { background: #3a1515; color: #ff6b6b; border: 1px solid #5a2020; }
+  .tag-green { background: #152a15; color: #6bffb8; border: 1px solid #205a30; }
+  .tag-blue { background: #151a3a; color: #6ba8ff; border: 1px solid #202e5a; }
+  .tag-yellow { background: #3a3515; color: #ffe66b; border: 1px solid #5a4e20; }
+
+  .highlight { color: #fff; font-weight: 700; }
+  .accent { color: #6bffb8; }
+  .accent-red { color: #ff6b6b; }
+  .accent-blue { color: #6ba8ff; }
+  .accent-yellow { color: #ffe66b; }
+
+  .stat-row { display: flex; gap: 40px; margin: 30px 0; }
+  .stat-box {
+    flex: 1;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    padding: 28px;
+  }
+  .stat-box .number { font-size: 36px; font-weight: 800; margin-bottom: 6px; }
+  .stat-box .label { font-size: 14px; color: #888; }
+
+  .layer-grid { display: flex; gap: 20px; margin: 24px 0; }
+  .layer-card {
+    flex: 1;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    padding: 24px;
+  }
+  .layer-card h4 { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+  .layer-card p { font-size: 15px; line-height: 1.6; }
+
+  .chain {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 30px 0;
+    flex-wrap: wrap;
+  }
+  .chain-node {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #ccc;
+  }
+  .chain-arrow { font-size: 20px; color: #444; padding: 0 8px; }
+  .chain-node.vulnerable { border-color: #ff6b6b; color: #ff6b6b; background: #2a1515; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+  }
+  th, td {
+    text-align: left;
+    padding: 14px 18px;
+    font-size: 16px;
+    border-bottom: 1px solid #222;
+  }
+  th { color: #888; font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+  td { color: #ccc; }
+
+  .two-col { display: flex; gap: 50px; }
+  .two-col > div { flex: 1; }
+
+  .team-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #555;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .divider {
+    width: 60px;
+    height: 3px;
+    background: #333;
+    margin: 20px 0;
+    border-radius: 2px;
+  }
+
+  .flow-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .flow-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+    color: #888;
+  }
+  .flow-text { font-size: 17px; color: #ccc; line-height: 1.5; padding-top: 4px; }
+
+  .tech-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
+  .tech-item {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .tech-item .tech-name { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .tech-item .tech-role { font-size: 14px; color: #888; }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- SLIDE 1: Title -->
+  <div class="slide active" id="s1">
+    <div class="team-name">Round 1 — Idea, Impact & Feasibility</div>
+    <h1>Paper-Trail Protocol</h1>
+    <p class="subtitle">Offline-First Cryptographic Chain-of-Custody for High-Stakes Exam Papers</p>
+    <div class="divider"></div>
+    <p style="font-size: 16px; color: #666; margin-top: 12px;">
+      <span class="tag tag-red">Prevent</span>
+      <span class="tag tag-yellow">Detect</span>
+      <span class="tag tag-green">Prosecute</span>
+    </p>
+    <p style="font-size: 15px; color: #555; margin-top: 30px;">Team: Team APEX &nbsp;&middot;&nbsp; Track: Open Innovation</p>
+  </div>
+
+  <!-- SLIDE 2: The Problem -->
+  <div class="slide" id="s2">
+    <h3>The Problem</h3>
+    <h2>India's Exam Paper Leak Crisis</h2>
+    <p style="margin-bottom: 24px;">
+      <span class="accent-red">NEET 2026 was cancelled on May 12</span> after a paper leak. CBI has arrested <span class="highlight">13 accused including NTA officials</span>.
+      The Education Minister <span class="highlight">resigned on July 25, 2026</span>. This is the <span class="accent-red">second major leak</span> after NEET 2024.
+      The vulnerability: the last-mile custody chain operates in <span class="accent-red">internet dead-zones</span>.
+    </p>
+    <div class="chain">
+      <div class="chain-node">Printing Press</div>
+      <div class="chain-arrow">&rarr;</div>
+      <div class="chain-node">Transit Vehicle</div>
+      <div class="chain-arrow">&rarr;</div>
+      <div class="chain-node vulnerable">Bank Vault (No Internet)</div>
+      <div class="chain-arrow">&rarr;</div>
+      <div class="chain-node vulnerable">Strong Room (No Internet)</div>
+      <div class="chain-arrow">&rarr;</div>
+      <div class="chain-node vulnerable">Exam Hall (No Internet)</div>
+    </div>
+    <p style="font-size: 17px; color: #999; margin-top: 10px;">
+      When a paper leaks, there is <span class="accent-red">zero mathematical proof</span> of who opened the seal.
+      The state relies on wax seals and paper registers &mdash; 19th-century technology.
+    </p>
+  </div>
+
+  <!-- SLIDE 3: Why It Matters -->
+  <div class="slide" id="s3">
+    <h3>Why This Problem Matters</h3>
+    <h2>National-Scale Impact</h2>
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="number accent-red">2x Leaks</div>
+        <div class="label">NEET leaked in BOTH 2024 AND 2026</div>
+      </div>
+      <div class="stat-box">
+        <div class="number accent-yellow">Minister Resigned</div>
+        <div class="label">Education Minister resigned July 25, 2026</div>
+      </div>
+      <div class="stat-box">
+        <div class="number accent-blue">13 Arrested</div>
+        <div class="label">CBI charge sheet filed against NTA officials</div>
+      </div>
+    </div>
+    <p style="margin-top: 16px;">
+      This crisis forced a <span class="highlight">re-exam on June 21, 2026</span> and triggered the
+      <span class="highlight">Public Examinations (Unfair Means) Amendment Bill, 2026</span>.
+      Our protocol is a direct technological compliance mechanism for this law.
+    </p>
+  </div>
+
+  <!-- SLIDE 4: Target Users -->
+  <div class="slide" id="s4">
+    <h3>Target Users &amp; Their Difficulties</h3>
+    <h2>Who Needs This?</h2>
+    <table>
+      <thead>
+        <tr><th>User</th><th>Role</th><th>Pain Point</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="highlight">NTA / Exam Body</td>
+          <td>Apex Administrator</td>
+          <td>Zero visibility into 4,000+ centers on exam morning</td>
+        </tr>
+        <tr>
+          <td class="highlight">Center Superintendent</td>
+          <td>School Principal</td>
+          <td>Faces jail time under 2024/2026 Act. Cannot prove they handed intact bundles</td>
+        </tr>
+        <tr>
+          <td class="highlight">Invigilator</td>
+          <td>Classroom Teacher</td>
+          <td>Most vulnerable &mdash; blamed first if paper leaks. No timestamped proof</td>
+        </tr>
+        <tr>
+          <td class="highlight">Nodal Officer</td>
+          <td>Bank Vault Manager</td>
+          <td>Paper logbooks can be forged. No undeniable proof of custody transfer</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SLIDE 5: Why Existing Solutions Fail -->
+  <div class="slide" id="s5">
+    <h3>Why Existing Solutions Fail</h3>
+    <h2>The Legacy Technology Fallacy</h2>
+    <table>
+      <thead>
+        <tr><th>Technology</th><th>Fatal Flaw in Exam Logistics</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="highlight">GPS Tracking</td>
+          <td>Tracks the vehicle, not the paper. Cannot tell if someone opened the box inside.</td>
+        </tr>
+        <tr>
+          <td class="highlight">RFID / Barcodes</td>
+          <td>Expensive scanners. Easily cloned. Fail through steel trunks.</td>
+        </tr>
+        <tr>
+          <td class="highlight">Cloud Apps</td>
+          <td>Require constant internet. <span class="accent-red">Completely fail</span> in offline strong rooms.</td>
+        </tr>
+        <tr>
+          <td class="highlight">CCTV</td>
+          <td>Blind spots, power outages, deliberate tampering. Reactive, not proactive.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="margin-top: 16px; font-size: 18px;">
+      <span class="accent">Our insight:</span> Stop tracking <em>location</em>. Start tracking <em>cryptographic liability</em>.
+    </p>
+  </div>
+
+  <!-- SLIDE 6: Our Solution Overview -->
+  <div class="slide" id="s6">
+    <h3>Our Solution</h3>
+    <h2>Paper-Trail Protocol: 3-Layer Defense</h2>
+    <p class="subtitle" style="margin-bottom: 24px;">
+      "We shrink the attack surface, alert before the leak spreads, and cryptographically prosecute if it still happens."
+    </p>
+    <div class="layer-grid">
+      <div class="layer-card" style="border-color: #5a2020;">
+        <div class="tag tag-red" style="margin-bottom: 12px;">Layer 1</div>
+        <h4 class="accent-red">PREVENT</h4>
+        <p>Time-locked custody windows block early access. Dual-witness handoffs prevent solo actors. Rotating QR codes prevent relay attacks.</p>
+      </div>
+      <div class="layer-card" style="border-color: #5a4e20;">
+        <div class="tag tag-yellow" style="margin-bottom: 12px;">Layer 2</div>
+        <h4 class="accent-yellow">DETECT</h4>
+        <p>Real-time anomaly engine flags violations before exam starts. Admin gets alerts at 8:10 AM &mdash; not after Telegram at 8:22 AM.</p>
+      </div>
+      <div class="layer-card" style="border-color: #205a30;">
+        <div class="tag tag-green" style="margin-bottom: 12px;">Layer 3</div>
+        <h4 class="accent">PROSECUTE</h4>
+        <p>Immutable cryptographic hash chain proves who held which paper, when. Legal-grade evidence under the 2024 Act.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: How It Works -->
+  <div class="slide" id="s7">
+    <h3>How It Works</h3>
+    <h2>Offline-First Cryptographic Handshake</h2>
+    <div class="two-col">
+      <div>
+        <div class="flow-step">
+          <div class="flow-num">1</div>
+          <div class="flow-text">Officials register on the PWA while online. Device generates a <span class="highlight">unique ECDSA key pair</span>. Private key never leaves the device.</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">2</div>
+          <div class="flow-text">At handover (offline), the sender displays a <span class="highlight">signed QR code</span> containing the bundle ID, timestamp, and digital signature.</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">3</div>
+          <div class="flow-text">The receiver scans, verifies the signature locally, and <span class="highlight">counter-signs</span> &mdash; creating a mutual cryptographic receipt stored on both devices.</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">4</div>
+          <div class="flow-text">When connectivity returns, events <span class="highlight">auto-sync</span> to Supabase. Anomaly engine checks for violations instantly.</div>
+        </div>
+      </div>
+      <div>
+        <div style="background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px; padding: 24px; margin-top: 8px;">
+          <p style="font-size: 14px; color: #888; margin-bottom: 12px; font-weight: 600;">KEY INSIGHT</p>
+          <p style="font-size: 17px; line-height: 1.6;">
+            No internet needed for the handoff.<br><br>
+            QR codes act as an <span class="accent">optical data bridge</span> between two air-gapped devices.<br><br>
+            The hash chain establishes <span class="accent">causal ordering</span> &mdash; even if someone spoofs their device clock, the chain catches the contradiction.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: Innovation -->
+  <div class="slide" id="s8">
+    <h3>Innovation</h3>
+    <h2>What Makes This Different?</h2>
+    <table>
+      <thead>
+        <tr><th>Existing Approaches</th><th>Paper-Trail Protocol</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Assume constant internet connectivity</td>
+          <td class="accent">Designed for <strong>zero connectivity</strong> &mdash; works in dead zones</td>
+        </tr>
+        <tr>
+          <td>Track location (GPS / RFID)</td>
+          <td class="accent">Track <strong>cryptographic liability</strong> &mdash; who held what, when</td>
+        </tr>
+        <tr>
+          <td>Post-mortem investigation after leak</td>
+          <td class="accent"><strong>Active prevention</strong> &mdash; time-locks + anomaly alerts before exam</td>
+        </tr>
+        <tr>
+          <td>Trust-based (wax seals, signatures)</td>
+          <td class="accent"><strong>Zero-trust</strong> &mdash; mathematically verified, not assumed</td>
+        </tr>
+        <tr>
+          <td>Require expensive hardware</td>
+          <td class="accent"><strong>Zero hardware</strong> &mdash; runs on officials' existing smartphones</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SLIDE 9: Tech Stack -->
+  <div class="slide" id="s9">
+    <h3>Technology Selection</h3>
+    <h2>Tech Stack</h2>
+    <div class="tech-grid">
+      <div class="tech-item">
+        <div class="tech-name">Next.js (PWA)</div>
+        <div class="tech-role">Frontend &mdash; Offline-capable Progressive Web App with Service Workers</div>
+      </div>
+      <div class="tech-item">
+        <div class="tech-name">Supabase (PostgreSQL)</div>
+        <div class="tech-role">Backend &mdash; Database + Realtime subscriptions for live dashboard</div>
+      </div>
+      <div class="tech-item">
+        <div class="tech-name">Web Crypto API</div>
+        <div class="tech-role">ECDSA P-256 key generation, signing, and verification &mdash; browser-native</div>
+      </div>
+      <div class="tech-item">
+        <div class="tech-name">Groq API</div>
+        <div class="tech-role">AI anomaly detection &mdash; analyzes custody logs, recommends interventions</div>
+      </div>
+      <div class="tech-item">
+        <div class="tech-name">IndexedDB</div>
+        <div class="tech-role">Local offline storage &mdash; holds signed events until network restores</div>
+      </div>
+      <div class="tech-item">
+        <div class="tech-name">Vercel</div>
+        <div class="tech-role">Deployment &mdash; instant hosting and global edge delivery</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 10: 36-Hour Feasibility -->
+  <div class="slide" id="s10">
+    <h3>Feasibility</h3>
+    <h2>Can We Build This in 36 Hours?</h2>
+    <div class="two-col">
+      <div>
+        <p style="font-size: 15px; font-weight: 600; color: #6bffb8; margin-bottom: 12px;">MVP (Must Ship)</p>
+        <ul>
+          <li>QR-based offline handshake with ECDSA signatures</li>
+          <li>Hash-chained custody event log</li>
+          <li>Time-locked custody rejection</li>
+          <li>Offline storage and online sync engine</li>
+          <li>Admin dashboard with real-time timeline</li>
+          <li>Anomaly detection alerts</li>
+          <li>Groq-powered intervention recommendations</li>
+        </ul>
+      </div>
+      <div>
+        <p style="font-size: 15px; font-weight: 600; color: #ffe66b; margin-bottom: 12px;">Stretch Goals</p>
+        <ul>
+          <li>Dual-witness co-signature (2-of-2)</li>
+          <li>Rotating TOTP QR (anti-relay)</li>
+          <li>Seal photo hash verification</li>
+          <li>Custody heartbeat / dead-man switch</li>
+        </ul>
+        <div style="background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 10px; padding: 18px; margin-top: 20px;">
+          <p style="font-size: 15px; color: #888;">
+            <span class="highlight">Why it's feasible:</span> Each crypto primitive is <strong>3 function calls</strong> using the native Web Crypto API.
+            Offline storage is a simple append-only log. No blockchain network needed.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 11: Expected Impact -->
+  <div class="slide" id="s11">
+    <h3>Expected Impact &amp; Outcome</h3>
+    <h2>What Changes If This Is Adopted?</h2>
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="number accent-red">Prevent</div>
+        <div class="label">Eliminates the 3-hour unmonitored window (6-9 AM) where 80% of leaks occur</div>
+      </div>
+      <div class="stat-box">
+        <div class="number accent-yellow">Detect</div>
+        <div class="label">Enables intervention at 8:10 AM &mdash; before Telegram at 8:22 AM</div>
+      </div>
+      <div class="stat-box">
+        <div class="number accent">Prosecute</div>
+        <div class="label">Provides legal-grade digital evidence for prosecution under the 2024 Act</div>
+      </div>
+    </div>
+    <div class="divider" style="margin-top: 30px;"></div>
+    <ul style="margin-top: 16px;">
+      <li><span class="highlight">For Exam Bodies:</span> Real-time visibility across all centers. Surgical isolation of compromised nodes.</li>
+      <li><span class="highlight">For Officials:</span> Undeniable proof of innocence. If you followed protocol, the math protects you.</li>
+      <li><span class="highlight">For Students:</span> Restored trust in the examination system. No more re-exams.</li>
+    </ul>
+  </div>
+
+  <!-- SLIDE 12: Thank You -->
+  <div class="slide" id="s12">
+    <div class="team-name">Paper-Trail Protocol</div>
+    <h1>Thank You</h1>
+    <p class="subtitle">"We don't just find the culprit &mdash; we remove the window where the crime happens."</p>
+    <div class="divider"></div>
+    <div style="margin-top: 30px;">
+      <span class="tag tag-red">Prevent &mdash; Time-Locks &amp; Dual-Witness</span>
+      <span class="tag tag-yellow">Detect &mdash; Anomaly Engine &amp; Alerts</span>
+      <span class="tag tag-green">Prosecute &mdash; Cryptographic Hash Chain</span>
+    </div>
+    <p style="font-size: 15px; color: #555; margin-top: 40px;">Team: Team APEX &nbsp;&middot;&nbsp; Open for Questions</p>
+  </div>
+
+</div>
+
+<div class="counter" id="counter">1 / 12</div>
+<div class="nav-hint">Arrow Keys or Click to Navigate</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('counter');
+  let current = 0;
+
+  function showSlide(n) {
+    slides[current].classList.remove('active');
+    current = Math.max(0, Math.min(n, slides.length - 1));
+    slides[current].classList.add('active');
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault();
+      showSlide(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      showSlide(current - 1);
+    }
+  });
+
+  document.addEventListener('click', function(e) {
+    var w = window.innerWidth;
+    if (e.clientX > w / 2) showSlide(current + 1);
+    else showSlide(current - 1);
+  });
+</script>
+
+</body>
+</html>

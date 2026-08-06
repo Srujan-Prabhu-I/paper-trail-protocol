@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Paper-Trail Protocol
 
-## Getting Started
+Offline-first cryptographic chain-of-custody for high-stakes exam papers.
 
-First, run the development server:
+## Architecture
+
+| Layer | Modules |
+|-------|---------|
+| **Presentation** | Next.js PWA, Official Dashboard, Admin Console |
+| **Business Logic** | custody-enforcer, anomaly-detector, qr-handover, sync-manager |
+| **Security Core** | ECDSA P-256, hash chain, time-lock policies |
+| **Data** | IndexedDB (offline), `/api/sync` cloud store, Supabase schema |
+
+## Quick Start
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **/** — Landing & architecture overview
+- **/dashboard** — Official demo (time-lock, QR handover, sync)
+- **/admin** — Admin console (timeline, anomalies, Groq AI)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project Structure
 
-## Learn More
+```
+src/
+  app/
+    api/sync/          # Sync offline events to cloud store
+    api/anomalies/     # Anomaly analysis + Groq AI
+    api/admin/         # Admin dashboard data
+    dashboard/         # Official PWA demo
+    admin/             # Admin console
+  components/          # UI components
+  hooks/               # usePaperTrail hook
+  lib/
+    crypto.ts          # ECDSA + hash chain
+    offline-storage.ts # IndexedDB (Dexie)
+    sync-manager.ts    # Offline → cloud sync
+    qr-handover.ts     # QR custody transfer
+    custody-enforcer.ts
+    anomaly-detector.ts
+    server/            # Server-side store + Groq
+supabase/schema.sql    # PostgreSQL schema for Supabase
+data/                  # Local cloud store (dev)
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Environment Variables
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Copy `.env.example` to `.env.local`:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+GROQ_API_KEY=           # Optional — AI custody analysis
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+```
 
-## Deploy on Vercel
+## Demo Flow
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Go to `/dashboard`
+2. Create a time-locked asset (opens 8:45 AM)
+3. Try transfer before 8:45 — **denied** with anomaly alert
+4. Add witness, transfer after window — **approved**
+5. Generate QR for offline handover
+6. Force sync — events push to cloud via `/api/sync`
+7. Open `/admin` to see timeline and run Groq analysis
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Team APEX — Module Ownership
+
+- **Frontend** — PWA, dashboard UI, admin console
+- **Backend** — API routes, cloud store, sync pipeline
+- **Security** — crypto core, QR handover, custody enforcer
+- **AI** — anomaly detection, Groq integration
+
+## Presentations
+
+- `round1_pitch.html` — Round 1 idea pitch
+- `round2.html` — Round 2 architecture pitch

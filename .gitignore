@@ -38,4 +38,9 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
+# PWA service worker (generated)
+/public/sw.js
+/public/workbox-*.js
+
+# Runtime cloud store (local dev)
+/data/cloud-store.json

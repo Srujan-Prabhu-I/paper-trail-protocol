@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paper-Trail Protocol — Round 2 Pitch</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #0f0f0f;
+    color: #e8e8e8;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .deck { position: relative; width: 100%; height: 100vh; }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    padding: 56px 90px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    overflow-y: auto;
+  }
+  .slide.active { display: flex; opacity: 1; }
+
+  .counter {
+    position: fixed;
+    bottom: 24px;
+    right: 36px;
+    font-size: 13px;
+    color: #555;
+    font-weight: 500;
+    z-index: 100;
+  }
+
+  .nav-hint {
+    position: fixed;
+    bottom: 24px;
+    left: 36px;
+    font-size: 12px;
+    color: #444;
+    z-index: 100;
+  }
+
+  h1 { font-size: 62px; font-weight: 800; line-height: 1.15; margin-bottom: 16px; }
+  h2 { font-size: 36px; font-weight: 700; line-height: 1.2; margin-bottom: 18px; }
+  h3 { font-size: 20px; font-weight: 600; margin-bottom: 12px; color: #aaa; }
+  p, li { font-size: 18px; line-height: 1.65; color: #ccc; }
+  ul { list-style: none; padding-left: 0; }
+  ul li { padding: 5px 0; padding-left: 28px; position: relative; }
+  ul li::before { content: "\2192"; position: absolute; left: 0; color: #666; }
+
+  .subtitle { font-size: 19px; color: #888; font-weight: 400; margin-bottom: 32px; }
+  .tag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 6px;
+    margin-right: 8px;
+    margin-bottom: 8px;
+  }
+  .tag-red { background: #3a1515; color: #ff6b6b; border: 1px solid #5a2020; }
+  .tag-green { background: #152a15; color: #6bffb8; border: 1px solid #205a30; }
+  .tag-blue { background: #151a3a; color: #6ba8ff; border: 1px solid #202e5a; }
+  .tag-yellow { background: #3a3515; color: #ffe66b; border: 1px solid #5a4e20; }
+  .tag-purple { background: #2a153a; color: #c084fc; border: 1px solid #4a2060; }
+
+  .highlight { color: #fff; font-weight: 700; }
+  .accent { color: #6bffb8; }
+  .accent-red { color: #ff6b6b; }
+  .accent-blue { color: #6ba8ff; }
+  .accent-yellow { color: #ffe66b; }
+  .accent-purple { color: #c084fc; }
+
+  .stat-row { display: flex; gap: 24px; margin: 24px 0; }
+  .stat-box {
+    flex: 1;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    padding: 22px;
+  }
+  .stat-box .number { font-size: 28px; font-weight: 800; margin-bottom: 6px; }
+  .stat-box .label { font-size: 13px; color: #888; line-height: 1.5; }
+
+  .layer-grid { display: flex; gap: 16px; margin: 20px 0; }
+  .layer-card {
+    flex: 1;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .layer-card h4 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+  .layer-card p { font-size: 14px; line-height: 1.55; color: #aaa; }
+
+  .team-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
+  .team-card {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    padding: 22px;
+  }
+  .team-card .role { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .team-card .name { font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 10px; }
+  .team-card ul li { font-size: 14px; padding: 3px 0 3px 22px; color: #aaa; }
+  .team-card ul li::before { font-size: 12px; }
+
+  .arch-stack { display: flex; flex-direction: column; gap: 10px; margin: 20px 0; }
+  .arch-layer {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 10px;
+    padding: 14px 20px;
+  }
+  .arch-label {
+    min-width: 140px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #666;
+  }
+  .arch-modules { display: flex; flex-wrap: wrap; gap: 8px; }
+  .arch-mod {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: #222;
+    border: 1px solid #333;
+    color: #ccc;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+  }
+  th, td {
+    text-align: left;
+    padding: 12px 16px;
+    font-size: 15px;
+    border-bottom: 1px solid #222;
+  }
+  th { color: #888; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  td { color: #ccc; }
+
+  .two-col { display: flex; gap: 40px; }
+  .two-col > div { flex: 1; }
+
+  .team-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #555;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+
+  .divider {
+    width: 60px;
+    height: 3px;
+    background: #333;
+    margin: 18px 0;
+    border-radius: 2px;
+  }
+
+  .flow-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .flow-num {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    color: #888;
+  }
+  .flow-text { font-size: 16px; color: #ccc; line-height: 1.5; padding-top: 3px; }
+
+  .checklist { margin: 16px 0; }
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #1a1a1a;
+  }
+  .check-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .check-done { background: #152a15; color: #6bffb8; border: 1px solid #205a30; }
+  .check-progress { background: #3a3515; color: #ffe66b; border: 1px solid #5a4e20; }
+  .check-item .check-text { font-size: 16px; color: #ccc; }
+  .check-item .check-detail { font-size: 13px; color: #666; margin-top: 2px; }
+
+  .module-table td:first-child { font-weight: 600; color: #fff; }
+  .status-done { color: #6bffb8; font-weight: 600; font-size: 13px; }
+  .status-wip { color: #ffe66b; font-weight: 600; font-size: 13px; }
+
+  .schema-box {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    padding: 20px;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #888;
+  }
+  .schema-box .table-name { color: #6ba8ff; font-weight: 700; }
+  .schema-box .field { color: #ccc; }
+  .schema-box .type { color: #6bffb8; }
+
+  .progress-bar {
+    height: 6px;
+    background: #222;
+    border-radius: 3px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #6bffb8, #6ba8ff);
+  }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- SLIDE 1: Title -->
+  <div class="slide active" id="s1">
+    <div class="team-name">Round 2 — Architecture &amp; Initial Implementation</div>
+    <h1>Paper-Trail Protocol</h1>
+    <p class="subtitle">From Idea to Working System — Architecture, Modules &amp; First Component</p>
+    <div class="divider"></div>
+    <p style="font-size: 16px; color: #666; margin-top: 12px;">
+      <span class="tag tag-blue">Architecture</span>
+      <span class="tag tag-green">Modules</span>
+      <span class="tag tag-yellow">Team Split</span>
+      <span class="tag tag-purple">Working Demo</span>
+    </p>
+    <p style="font-size: 15px; color: #555; margin-top: 30px;">Team: Team APEX &nbsp;&middot;&nbsp; Track: Open Innovation &nbsp;&middot;&nbsp; 4 Members</p>
+  </div>
+
+  <!-- SLIDE 2: Round 2 Requirements -->
+  <div class="slide" id="s2">
+    <h3>Round 2 Deliverables</h3>
+    <h2>What We Were Asked to Deliver</h2>
+    <div class="checklist">
+      <div class="check-item">
+        <div class="check-icon check-done">&#10003;</div>
+        <div>
+          <div class="check-text">Clear system architecture</div>
+          <div class="check-detail">4-layer offline-first architecture with 6 core modules defined</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-icon check-done">&#10003;</div>
+        <div>
+          <div class="check-text">Project divided into modules</div>
+          <div class="check-detail">Crypto, Storage, Sync, QR Handover, Enforcement, Anomaly Detection</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-icon check-done">&#10003;</div>
+        <div>
+          <div class="check-text">Tasks assigned to every team member</div>
+          <div class="check-detail">Frontend, Backend, Security/Crypto, and AI roles mapped to modules</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-icon check-done">&#10003;</div>
+        <div>
+          <div class="check-text">GitHub repository created</div>
+          <div class="check-detail">paper-trail-protocol repo with Next.js 16 + TypeScript setup</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-icon check-done">&#10003;</div>
+        <div>
+          <div class="check-text">Basic project setup completed</div>
+          <div class="check-detail">PWA config, Dexie/IndexedDB, Web Crypto API, QR libraries installed</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-icon check-progress">&#9679;</div>
+        <div>
+          <div class="check-text">Database structure prepared</div>
+          <div class="check-detail">IndexedDB schema live; Supabase PostgreSQL schema designed</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-icon check-done">&#10003;</div>
+        <div>
+          <div class="check-text">APIs, datasets &amp; tools tested</div>
+          <div class="check-detail">Web Crypto ECDSA, IndexedDB, QR generation verified in-browser</div>
+        </div>
+      </div>
+      <div class="check-item">
+        <div class="check-icon check-done">&#10003;</div>
+        <div>
+          <div class="check-text">Initial working component developed</div>
+          <div class="check-detail">Live demo: time-locked custody transfer with QR + hash chain</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: Team & Roles -->
+  <div class="slide" id="s3">
+    <h3>Team Structure</h3>
+    <h2>Team APEX — Role Split (4 Members)</h2>
+    <div class="team-grid">
+      <div class="team-card" style="border-color: #202e5a;">
+        <div class="role accent-blue">Member 1 — Frontend Lead</div>
+        <div class="name">PWA &amp; Dashboard UI</div>
+        <ul>
+          <li>Next.js PWA with offline service workers</li>
+          <li>Interactive demo dashboard (page.tsx)</li>
+          <li>QR display, custody timeline UI</li>
+          <li>Sync status &amp; anomaly alert panels</li>
+        </ul>
+      </div>
+      <div class="team-card" style="border-color: #205a30;">
+        <div class="role accent">Member 2 — Backend Lead</div>
+        <div class="name">Database &amp; Sync</div>
+        <ul>
+          <li>Supabase PostgreSQL schema design</li>
+          <li>IndexedDB offline storage (Dexie)</li>
+          <li>Sync manager — offline &rarr; cloud pipeline</li>
+          <li>REST API routes &amp; realtime subscriptions</li>
+        </ul>
+      </div>
+      <div class="team-card" style="border-color: #5a2020;">
+        <div class="role accent-red">Member 3 — Security Lead</div>
+        <div class="name">Crypto &amp; Custody Core</div>
+        <ul>
+          <li>ECDSA P-256 key generation (Web Crypto)</li>
+          <li>Hash-chained custody event log</li>
+          <li>QR handover protocol (offline transfer)</li>
+          <li>Time-lock enforcement engine</li>
+        </ul>
+      </div>
+      <div class="team-card" style="border-color: #4a2060;">
+        <div class="role accent-purple">Member 4 — AI Lead</div>
+        <div class="name">Detection &amp; Intelligence</div>
+        <ul>
+          <li>Rule-based anomaly detection engine</li>
+          <li>Groq API integration for log analysis</li>
+          <li>Intervention recommendations</li>
+          <li>Admin alert dashboard logic</li>
+        </ul>
+      </div>
+    </div>
+    <p style="font-size: 15px; color: #666; margin-top: 8px;">
+      Each member owns end-to-end delivery of their module — from design to integration testing.
+    </p>
+  </div>
+
+  <!-- SLIDE 4: System Architecture -->
+  <div class="slide" id="s4">
+    <h3>System Architecture</h3>
+    <h2>4-Layer Offline-First Architecture</h2>
+    <div class="arch-stack">
+      <div class="arch-layer" style="border-color: #202e5a;">
+        <div class="arch-label accent-blue">Presentation</div>
+        <div class="arch-modules">
+          <span class="arch-mod">Next.js PWA</span>
+          <span class="arch-mod">Demo Dashboard</span>
+          <span class="arch-mod">QR Scanner/Display</span>
+          <span class="arch-mod">Admin Timeline</span>
+        </div>
+      </div>
+      <div class="arch-layer" style="border-color: #5a4e20;">
+        <div class="arch-label accent-yellow">Business Logic</div>
+        <div class="arch-modules">
+          <span class="arch-mod">Custody Enforcer</span>
+          <span class="arch-mod">Anomaly Detector</span>
+          <span class="arch-mod">QR Handover Manager</span>
+          <span class="arch-mod">Sync Manager</span>
+        </div>
+      </div>
+      <div class="arch-layer" style="border-color: #5a2020;">
+        <div class="arch-label accent-red">Security Core</div>
+        <div class="arch-modules">
+          <span class="arch-mod">ECDSA P-256 Signing</span>
+          <span class="arch-mod">Hash Chain</span>
+          <span class="arch-mod">Time-Lock Policy</span>
+          <span class="arch-mod">Dual-Witness Rules</span>
+        </div>
+      </div>
+      <div class="arch-layer" style="border-color: #205a30;">
+        <div class="arch-label accent">Data Layer</div>
+        <div class="arch-modules">
+          <span class="arch-mod">IndexedDB (Offline)</span>
+          <span class="arch-mod">Supabase PostgreSQL (Cloud)</span>
+          <span class="arch-mod">Groq API (AI Analysis)</span>
+        </div>
+      </div>
+    </div>
+    <p style="font-size: 16px; margin-top: 12px;">
+      <span class="accent">Key design decision:</span> All custody handoffs happen <span class="highlight">entirely on-device</span>.
+      Cloud sync is asynchronous — the system never blocks on network availability.
+    </p>
+  </div>
+
+  <!-- SLIDE 5: Module Breakdown -->
+  <div class="slide" id="s5">
+    <h3>Module Division</h3>
+    <h2>6 Core Modules &amp; File Mapping</h2>
+    <table class="module-table">
+      <thead>
+        <tr><th>Module</th><th>File</th><th>Owner</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Cryptographic Core</td>
+          <td><span style="color:#888">src/lib/crypto.ts</span></td>
+          <td>Security Lead</td>
+          <td class="status-done">&#10003; Implemented</td>
+        </tr>
+        <tr>
+          <td>Offline Storage</td>
+          <td><span style="color:#888">src/lib/offline-storage.ts</span></td>
+          <td>Backend Lead</td>
+          <td class="status-done">&#10003; Implemented</td>
+        </tr>
+        <tr>
+          <td>Sync Manager</td>
+          <td><span style="color:#888">src/lib/sync-manager.ts</span></td>
+          <td>Backend Lead</td>
+          <td class="status-done">&#10003; Implemented</td>
+        </tr>
+        <tr>
+          <td>QR Handover</td>
+          <td><span style="color:#888">src/lib/qr-handover.ts</span></td>
+          <td>Security Lead</td>
+          <td class="status-done">&#10003; Implemented</td>
+        </tr>
+        <tr>
+          <td>Custody Enforcer</td>
+          <td><span style="color:#888">src/lib/custody-enforcer.ts</span></td>
+          <td>Security Lead</td>
+          <td class="status-done">&#10003; Implemented</td>
+        </tr>
+        <tr>
+          <td>Anomaly Detector</td>
+          <td><span style="color:#888">src/lib/anomaly-detector.ts</span></td>
+          <td>AI Lead</td>
+          <td class="status-done">&#10003; Implemented</td>
+        </tr>
+        <tr>
+          <td>Demo Dashboard</td>
+          <td><span style="color:#888">src/app/page.tsx</span></td>
+          <td>Frontend Lead</td>
+          <td class="status-done">&#10003; Implemented</td>
+        </tr>
+        <tr>
+          <td>Supabase Cloud DB</td>
+          <td><span style="color:#888">supabase/schema.sql</span></td>
+          <td>Backend Lead</td>
+          <td class="status-wip">&#9679; Schema Ready</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SLIDE 6: Project Setup -->
+  <div class="slide" id="s6">
+    <h3>Project Setup</h3>
+    <h2>Repository &amp; Tech Stack</h2>
+    <div class="two-col">
+      <div>
+        <p style="font-size: 15px; font-weight: 600; color: #6bffb8; margin-bottom: 12px;">Setup Completed</p>
+        <ul>
+          <li>GitHub repo: <span class="highlight">paper-trail-protocol</span></li>
+          <li>Next.js 16 + React 19 + TypeScript</li>
+          <li>Tailwind CSS v4 for styling</li>
+          <li>next-pwa for offline service workers</li>
+          <li>Dexie.js for IndexedDB abstraction</li>
+          <li>QRCode + react-qr-code libraries</li>
+          <li>ESLint + project structure scaffolded</li>
+        </ul>
+        <div style="margin-top: 20px;">
+          <p style="font-size: 14px; color: #888; margin-bottom: 6px;">Overall Progress</p>
+          <div class="progress-bar"><div class="progress-fill" style="width: 75%;"></div></div>
+          <p style="font-size: 13px; color: #666; margin-top: 6px;">75% — Core modules done, cloud integration in progress</p>
+        </div>
+      </div>
+      <div>
+        <p style="font-size: 15px; font-weight: 600; color: #6ba8ff; margin-bottom: 12px;">Dependencies Installed &amp; Tested</p>
+        <table>
+          <thead><tr><th>Tool / API</th><th>Purpose</th><th>Tested</th></tr></thead>
+          <tbody>
+            <tr><td>Web Crypto API</td><td>ECDSA signing</td><td class="status-done">&#10003;</td></tr>
+            <tr><td>IndexedDB (Dexie)</td><td>Offline storage</td><td class="status-done">&#10003;</td></tr>
+            <tr><td>QRCode library</td><td>Handover QR gen</td><td class="status-done">&#10003;</td></tr>
+            <tr><td>next-pwa</td><td>Service workers</td><td class="status-wip">&#9679;</td></tr>
+            <tr><td>Supabase</td><td>Cloud database</td><td class="status-wip">&#9679;</td></tr>
+            <tr><td>Groq API</td><td>AI analysis</td><td class="status-wip">&#9679;</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: Database Structure -->
+  <div class="slide" id="s7">
+    <h3>Database Structure</h3>
+    <h2>Dual-Storage Architecture</h2>
+    <div class="two-col">
+      <div>
+        <p style="font-size: 15px; font-weight: 600; color: #6bffb8; margin-bottom: 12px;">Local — IndexedDB (Offline)</p>
+        <div class="schema-box">
+          <div><span class="table-name">custodyEvents</span></div>
+          <div><span class="field">id, assetId, fromOfficialId, toOfficialId</span></div>
+          <div><span class="field">timestamp, hash, previousHash, policy</span></div>
+          <div><span class="field">signature, signerPublicKey, synced</span></div>
+          <br>
+          <div><span class="table-name">keyPairs</span></div>
+          <div><span class="field">officialId, publicKey, privateKey (JWK)</span></div>
+          <br>
+          <div><span class="table-name">assets</span></div>
+          <div><span class="field">assetId, currentCustodian, policy, status</span></div>
+        </div>
+      </div>
+      <div>
+        <p style="font-size: 15px; font-weight: 600; color: #6ba8ff; margin-bottom: 12px;">Cloud — Supabase PostgreSQL</p>
+        <div class="schema-box">
+          <div><span class="table-name">officials</span></div>
+          <div><span class="field">id, name, role, public_key_jwk, center_id</span></div>
+          <br>
+          <div><span class="table-name">assets</span></div>
+          <div><span class="field">id, exam_id, center_id, policy, status</span></div>
+          <br>
+          <div><span class="table-name">custody_events</span></div>
+          <div><span class="field">id, asset_id, from_official, to_official</span></div>
+          <div><span class="field">timestamp, hash, previous_hash, signature</span></div>
+          <br>
+          <div><span class="table-name">anomaly_alerts</span></div>
+          <div><span class="field">id, rule_id, severity, asset_id, message</span></div>
+        </div>
+      </div>
+    </div>
+    <p style="font-size: 15px; color: #888; margin-top: 14px;">
+      Sync manager pushes unsynced events from IndexedDB to Supabase when connectivity returns. Hash chain integrity is verified on both sides.
+    </p>
+  </div>
+
+  <!-- SLIDE 8: How It Works -->
+  <div class="slide" id="s8">
+    <h3>End-to-End Process</h3>
+    <h2>How Paper-Trail Protocol Works</h2>
+    <div class="two-col">
+      <div>
+        <div class="flow-step">
+          <div class="flow-num">1</div>
+          <div class="flow-text"><span class="highlight">Registration (Online)</span><br>Official opens PWA, device generates ECDSA key pair. Public key registered; private key stays on device forever.</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">2</div>
+          <div class="flow-text"><span class="highlight">Asset Creation</span><br>Exam body creates paper bundle with time-lock policy (e.g., opens at 8:45 AM). Policy stored locally and in cloud.</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">3</div>
+          <div class="flow-text"><span class="highlight">Offline Handover</span><br>Sender signs custody payload, displays signed QR. Receiver scans, verifies signature locally, counter-signs. Both store the receipt.</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">4</div>
+          <div class="flow-text"><span class="highlight">Enforcement</span><br>Custody enforcer checks time-lock windows. Early access is <span class="accent-red">cryptographically denied</span> — not just logged.</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">5</div>
+          <div class="flow-text"><span class="highlight">Sync &amp; Detect</span><br>When online, events auto-sync. Anomaly engine flags violations. Admin gets alerts <span class="accent-yellow">before exam starts</span>.</div>
+        </div>
+      </div>
+      <div>
+        <div style="background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px; padding: 22px;">
+          <p style="font-size: 13px; color: #888; margin-bottom: 12px; font-weight: 600;">CUSTODY CHAIN EXAMPLE</p>
+          <div style="font-size: 14px; line-height: 2; color: #aaa;">
+            <span class="accent-red">Printing Press</span> &rarr;<br>
+            <span class="accent-yellow">Bank Vault</span> &rarr;<br>
+            <span class="accent-yellow">Strong Room</span> &rarr;<br>
+            <span class="accent">Exam Hall</span><br><br>
+            Each arrow = one signed QR handoff<br>
+            Each node = one official's device<br>
+            Full chain = legal-grade evidence
+          </div>
+        </div>
+        <div style="background: #1a1a1a; border: 1px solid #205a30; border-radius: 12px; padding: 18px; margin-top: 16px;">
+          <p style="font-size: 14px; color: #6bffb8; font-weight: 600; margin-bottom: 6px;">3-LAYER DEFENSE (from Round 1)</p>
+          <p style="font-size: 14px; color: #aaa; line-height: 1.6;">
+            <span class="accent-red">Prevent</span> — Time-locks block early access<br>
+            <span class="accent-yellow">Detect</span> — Anomaly engine alerts admins<br>
+            <span class="accent">Prosecute</span> — Hash chain proves liability
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: Working Component -->
+  <div class="slide" id="s9">
+    <h3>Initial Working Component</h3>
+    <h2>Live Demo — What We Built</h2>
+    <div class="layer-grid">
+      <div class="layer-card" style="border-color: #205a30;">
+        <div class="tag tag-green" style="margin-bottom: 10px;">Working Now</div>
+        <h4 class="accent">ECDSA Identity</h4>
+        <p>Device generates P-256 key pair on load. Keys stored in IndexedDB. Official ID assigned automatically.</p>
+      </div>
+      <div class="layer-card" style="border-color: #205a30;">
+        <div class="tag tag-green" style="margin-bottom: 10px;">Working Now</div>
+        <h4 class="accent">Time-Lock Enforcement</h4>
+        <p>Create asset with 8:45 AM policy. Attempt transfer before window — custody is denied with violation logged.</p>
+      </div>
+      <div class="layer-card" style="border-color: #205a30;">
+        <div class="tag tag-green" style="margin-bottom: 10px;">Working Now</div>
+        <h4 class="accent">QR Handover</h4>
+        <p>Generate signed QR containing bundle ID, timestamp, signature. Optical bridge between air-gapped devices.</p>
+      </div>
+    </div>
+    <div class="layer-grid" style="margin-top: 0;">
+      <div class="layer-card" style="border-color: #205a30;">
+        <div class="tag tag-green" style="margin-bottom: 10px;">Working Now</div>
+        <h4 class="accent">Hash Chain Log</h4>
+        <p>Every custody event linked via SHA-256 hash chain. Tampering breaks the chain — mathematically detectable.</p>
+      </div>
+      <div class="layer-card" style="border-color: #205a30;">
+        <div class="tag tag-green" style="margin-bottom: 10px;">Working Now</div>
+        <h4 class="accent">Anomaly Detection</h4>
+        <p>Rule engine detects early access, causal violations, missing witnesses. Alerts with recommended actions.</p>
+      </div>
+      <div class="layer-card" style="border-color: #5a4e20;">
+        <div class="tag tag-yellow" style="margin-bottom: 10px;">In Progress</div>
+        <h4 class="accent-yellow">Cloud Sync</h4>
+        <p>Sync manager simulates cloud push. Supabase integration and Groq AI analysis next on the roadmap.</p>
+      </div>
+    </div>
+    <p style="font-size: 15px; color: #888; margin-top: 14px;">
+      Run <span class="highlight">npm run dev</span> &rarr; open localhost:3000 to see the interactive demo dashboard.
+    </p>
+  </div>
+
+  <!-- SLIDE 10: Data Flow Diagram -->
+  <div class="slide" id="s10">
+    <h3>Data Flow</h3>
+    <h2>Offline Handover &amp; Sync Pipeline</h2>
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="number accent-red">Device A</div>
+        <div class="label">Sender signs payload &rarr; generates QR code on screen</div>
+      </div>
+      <div class="stat-box">
+        <div class="number accent-yellow">QR Scan</div>
+        <div class="label">Device B scans optically — no WiFi, no Bluetooth needed</div>
+      </div>
+      <div class="stat-box">
+        <div class="number accent">Device B</div>
+        <div class="label">Verifies ECDSA signature locally &rarr; counter-signs &rarr; stores event</div>
+      </div>
+    </div>
+    <table style="margin-top: 20px;">
+      <thead>
+        <tr><th>Stage</th><th>Where It Runs</th><th>Network Required?</th><th>Module</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="highlight">Key Generation</td>
+          <td>Browser (Web Crypto)</td>
+          <td class="accent-red">No</td>
+          <td>crypto.ts</td>
+        </tr>
+        <tr>
+          <td class="highlight">Sign &amp; QR Generate</td>
+          <td>Sender's Device</td>
+          <td class="accent-red">No</td>
+          <td>qr-handover.ts</td>
+        </tr>
+        <tr>
+          <td class="highlight">Verify &amp; Store</td>
+          <td>Receiver's Device</td>
+          <td class="accent-red">No</td>
+          <td>offline-storage.ts</td>
+        </tr>
+        <tr>
+          <td class="highlight">Policy Enforcement</td>
+          <td>Both Devices</td>
+          <td class="accent-red">No</td>
+          <td>custody-enforcer.ts</td>
+        </tr>
+        <tr>
+          <td class="highlight">Cloud Sync</td>
+          <td>When Online</td>
+          <td class="accent">Yes</td>
+          <td>sync-manager.ts</td>
+        </tr>
+        <tr>
+          <td class="highlight">Anomaly Analysis</td>
+          <td>Cloud / Admin</td>
+          <td class="accent">Yes</td>
+          <td>anomaly-detector.ts</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SLIDE 11: Next Steps -->
+  <div class="slide" id="s11">
+    <h3>Roadmap</h3>
+    <h2>What's Next — Round 3 Prep</h2>
+    <div class="two-col">
+      <div>
+        <p style="font-size: 15px; font-weight: 600; color: #6bffb8; margin-bottom: 12px;">Immediate (This Week)</p>
+        <ul>
+          <li>Deploy Supabase schema &amp; connect sync manager</li>
+          <li>Integrate Groq API for AI log analysis</li>
+          <li>Complete PWA service worker for true offline mode</li>
+          <li>Build admin dashboard with realtime timeline</li>
+        </ul>
+      </div>
+      <div>
+        <p style="font-size: 15px; font-weight: 600; color: #ffe66b; margin-bottom: 12px;">Stretch Goals</p>
+        <ul>
+          <li>Dual-witness co-signature (2-of-2)</li>
+          <li>Rotating TOTP QR (anti-relay attack)</li>
+          <li>Camera-based QR scanner integration</li>
+          <li>Multi-center deployment simulation</li>
+        </ul>
+      </div>
+    </div>
+    <div class="stat-row" style="margin-top: 24px;">
+      <div class="stat-box">
+        <div class="number accent">6 / 6</div>
+        <div class="label">Core modules implemented locally</div>
+      </div>
+      <div class="stat-box">
+        <div class="number accent-blue">1</div>
+        <div class="label">Working demo component (full custody flow)</div>
+      </div>
+      <div class="stat-box">
+        <div class="number accent-yellow">4</div>
+        <div class="label">Team members with clear module ownership</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 12: Thank You -->
+  <div class="slide" id="s12">
+    <div class="team-name">Paper-Trail Protocol — Round 2</div>
+    <h1>Thank You</h1>
+    <p class="subtitle">"Architecture defined. Modules built. First component working. Ready to scale."</p>
+    <div class="divider"></div>
+    <div style="margin-top: 24px;">
+      <span class="tag tag-blue">Frontend — PWA Dashboard</span>
+      <span class="tag tag-green">Backend — Storage &amp; Sync</span>
+      <span class="tag tag-red">Security — Crypto &amp; QR</span>
+      <span class="tag tag-purple">AI — Anomaly Detection</span>
+    </div>
+    <p style="font-size: 15px; color: #555; margin-top: 36px;">Team: Team APEX &nbsp;&middot;&nbsp; Open for Questions</p>
+  </div>
+
+</div>
+
+<div class="counter" id="counter">1 / 12</div>
+<div class="nav-hint">Arrow Keys or Click to Navigate</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('counter');
+  let current = 0;
+
+  function showSlide(n) {
+    slides[current].classList.remove('active');
+    current = Math.max(0, Math.min(n, slides.length - 1));
+    slides[current].classList.add('active');
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault();
+      showSlide(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      showSlide(current - 1);
+    }
+  });
+
+  document.addEventListener('click', function(e) {
+    var w = window.innerWidth;
+    if (e.clientX > w / 2) showSlide(current + 1);
+    else showSlide(current - 1);
+  });
+</script>
+
+</body>
+</html>
